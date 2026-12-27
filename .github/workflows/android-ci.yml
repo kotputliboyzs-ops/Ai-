@@ -20,8 +20,16 @@ jobs:
           java-version: "17"
           distribution: "temurin"
 
-      - name: Setup Gradle
+      - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
 
       - name: Verify debug Kotlin compilation
-        run: chmod +x gradlew && ./gradlew :app:compileDebugKotlin --stacktrace
+        run: |
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            ./gradlew :app:compileDebugKotlin --stacktrace
+          else
+            gradle :app:compileDebugKotlin --stacktrace
+          fi
