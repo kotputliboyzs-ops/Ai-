@@ -1,0 +1,209 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User preferences, voice settings, AI personality, and encrypted vault verifier.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Preferred user display name" },
+        "language": { "type": "string", "enum": ["AUTO", "ENGLISH", "HINDI", "HINGLISH"] },
+        "personality": { "type": "string", "enum": ["CLASSIC", "FRIENDLY", "EXECUTIVE", "CONCISE"] },
+        "themeMode": { "type": "string", "enum": ["DARK", "LIGHT", "SYSTEM"] },
+        "speechRate": { "type": "number", "description": "TTS speech rate between 0.5 and 2.0" },
+        "speechPitch": { "type": "number", "description": "TTS speech pitch between 0.5 and 2.0" },
+        "voiceEnabled": { "type": "boolean", "description": "Whether spoken responses are enabled" },
+        "vaultHash": { "type": "string", "description": "Base64 SHA-256 salted verifier for private vault passcode" },
+        "vaultSalt": { "type": "string", "description": "Base64 random salt for private vault key derivation" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayName", "language", "personality", "themeMode", "speechRate", "speechPitch", "voiceEnabled", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Persisted conversation turn with Aura.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "role": { "type": "string", "enum": ["USER", "ASSISTANT", "SYSTEM"] },
+        "text": { "type": "string" },
+        "language": { "type": "string", "enum": ["AUTO", "ENGLISH", "HINDI", "HINGLISH"] },
+        "actionSummary": { "type": "string" },
+        "hasAttachment": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "role", "text", "language", "hasAttachment", "createdAt", "updatedAt"]
+    },
+    "TaskItem": {
+      "title": "TaskItem",
+      "description": "Personal task, reminder, or birthday reminder.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "notes": { "type": "string" },
+        "kind": { "type": "string", "enum": ["TASK", "REMINDER", "BIRTHDAY"] },
+        "priority": { "type": "string", "enum": ["LOW", "MEDIUM", "HIGH"] },
+        "completed": { "type": "boolean" },
+        "dueAtMillis": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "kind", "priority", "completed", "createdAt", "updatedAt"]
+    },
+    "NoteItem": {
+      "title": "NoteItem",
+      "description": "Standard note or AES-256-GCM encrypted private vault note.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "content": { "type": "string" },
+        "category": { "type": "string" },
+        "locked": { "type": "boolean" },
+        "iv": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "content", "category", "locked", "createdAt", "updatedAt"]
+    },
+    "CalendarEvent": {
+      "title": "CalendarEvent",
+      "description": "Scheduled calendar event.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "location": { "type": "string" },
+        "startMillis": { "type": "number" },
+        "endMillis": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "startMillis", "endMillis", "createdAt", "updatedAt"]
+    },
+    "ExpenseEntry": {
+      "title": "ExpenseEntry",
+      "description": "Personal expense or income log entry.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "amount": { "type": "number" },
+        "currency": { "type": "string" },
+        "category": { "type": "string" },
+        "entryType": { "type": "string", "enum": ["EXPENSE", "INCOME"] },
+        "occurredAtMillis": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "amount", "currency", "category", "entryType", "occurredAtMillis", "createdAt", "updatedAt"]
+    },
+    "MemoryItem": {
+      "title": "MemoryItem",
+      "description": "User-approved preference or personal fact remembered by Aura.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "memoryKey": { "type": "string" },
+        "memoryValue": { "type": "string" },
+        "category": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "memoryKey", "memoryValue", "category", "createdAt", "updatedAt"]
+    },
+    "QuickContact": {
+      "title": "QuickContact",
+      "description": "User-saved quick or emergency contact shortcut.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "phone": { "type": "string" },
+        "relationship": { "type": "string" },
+        "emergency": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "phone", "relationship", "emergency", "createdAt", "updatedAt"]
+    },
+    "SmartDevice": {
+      "title": "SmartDevice",
+      "description": "Smart home appliance synchronized in the cloud hub.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "room": { "type": "string" },
+        "deviceType": { "type": "string", "enum": ["LIGHT", "AC", "FAN", "PLUG", "LOCK", "THERMOSTAT"] },
+        "powerOn": { "type": "boolean" },
+        "level": { "type": "number" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "room", "deviceType", "powerOn", "level", "createdAt", "updatedAt"]
+    },
+    "AutomationRoutine": {
+      "title": "AutomationRoutine",
+      "description": "Custom multi-step voice command or scheduled automation routine.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "triggerPhrase": { "type": "string" },
+        "scheduleLabel": { "type": "string" },
+        "actions": { "type": "array" },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "name", "triggerPhrase", "scheduleLabel", "actions", "enabled", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Per-user preferences and encrypted vault metadata."
+    },
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Conversation history scoped strictly to the owning user."
+    },
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": { "$ref": "#/entities/TaskItem" },
+      "description": "Tasks, reminders, and birthdays owned by the user."
+    },
+    "/users/{userId}/notes/{noteId}": {
+      "schema": { "$ref": "#/entities/NoteItem" },
+      "description": "Standard and AES-256-GCM encrypted private notes owned by the user."
+    },
+    "/users/{userId}/events/{eventId}": {
+      "schema": { "$ref": "#/entities/CalendarEvent" },
+      "description": "Calendar events owned by the user."
+    },
+    "/users/{userId}/expenses/{expenseId}": {
+      "schema": { "$ref": "#/entities/ExpenseEntry" },
+      "description": "Expense and income logs owned by the user."
+    },
+    "/users/{userId}/memories/{memoryId}": {
+      "schema": { "$ref": "#/entities/MemoryItem" },
+      "description": "User-approved AI memory items."
+    },
+    "/users/{userId}/contacts/{contactId}": {
+      "schema": { "$ref": "#/entities/QuickContact" },
+      "description": "Quick and emergency contacts saved by the user."
+    },
+    "/users/{userId}/smartDevices/{deviceId}": {
+      "schema": { "$ref": "#/entities/SmartDevice" },
+      "description": "Smart home devices tracked in the user hub."
+    },
+    "/users/{userId}/routines/{routineId}": {
+      "schema": { "$ref": "#/entities/AutomationRoutine" },
+      "description": "Custom voice automation routines."
+    }
+  }
+}

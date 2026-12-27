@@ -1,0 +1,6 @@
+{
+  "name": "Aura",
+  "description": "Advanced AI personal assistant with animated voice orb, Hindi/English/Hinglish conversations, device controls, tasks, reminders, notes, calendar, expenses, smart home, and automations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,310 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isValidLanguage(lang) {
+      return lang in ['AUTO', 'ENGLISH', 'HINDI', 'HINGLISH'];
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80 &&
+             isValidLanguage(data.language) &&
+             data.personality in ['CLASSIC', 'FRIENDLY', 'EXECUTIVE', 'CONCISE'] &&
+             data.themeMode in ['DARK', 'LIGHT', 'SYSTEM'] &&
+             data.speechRate is number && data.speechRate >= 0.5 && data.speechRate <= 2.0 &&
+             data.speechPitch is number && data.speechPitch >= 0.5 && data.speechPitch <= 2.0 &&
+             data.voiceEnabled is bool &&
+             (!('vaultHash' in data) || (data.vaultHash is string && data.vaultHash.size() <= 200)) &&
+             (!('vaultSalt' in data) || (data.vaultSalt is string && data.vaultSalt.size() <= 200));
+    }
+
+    function isValidChatMessage(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.role in ['USER', 'ASSISTANT', 'SYSTEM'] &&
+             data.text is string && data.text.size() >= 1 && data.text.size() <= 16000 &&
+             isValidLanguage(data.language) &&
+             data.hasAttachment is bool &&
+             (!('actionSummary' in data) || (data.actionSummary is string && data.actionSummary.size() <= 500));
+    }
+
+    function isValidTaskItem(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.kind in ['TASK', 'REMINDER', 'BIRTHDAY'] &&
+             data.priority in ['LOW', 'MEDIUM', 'HIGH'] &&
+             data.completed is bool &&
+             (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000)) &&
+             (!('dueAtMillis' in data) || (data.dueAtMillis is number && data.dueAtMillis >= 0));
+    }
+
+    function isValidNoteItem(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.content is string && data.content.size() <= 20000 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+             data.locked is bool &&
+             (!('iv' in data) || (data.iv is string && data.iv.size() <= 200));
+    }
+
+    function isValidCalendarEvent(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 200 &&
+             data.startMillis is number && data.startMillis >= 0 &&
+             data.endMillis is number && data.endMillis >= data.startMillis &&
+             (!('description' in data) || (data.description is string && data.description.size() <= 1000)) &&
+             (!('location' in data) || (data.location is string && data.location.size() <= 200));
+    }
+
+    function isValidExpenseEntry(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 160 &&
+             data.amount is number && data.amount >= 0 && data.amount <= 100000000 &&
+             data.currency is string && data.currency.size() >= 1 && data.currency.size() <= 10 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60 &&
+             data.entryType in ['EXPENSE', 'INCOME'] &&
+             data.occurredAtMillis is number && data.occurredAtMillis >= 0;
+    }
+
+    function isValidMemoryItem(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.memoryKey is string && data.memoryKey.size() >= 1 && data.memoryKey.size() <= 80 &&
+             data.memoryValue is string && data.memoryValue.size() >= 1 && data.memoryValue.size() <= 500 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 60;
+    }
+
+    function isValidQuickContact(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.phone is string && data.phone.size() >= 3 && data.phone.size() <= 30 &&
+             data.relationship is string && data.relationship.size() >= 1 && data.relationship.size() <= 60 &&
+             data.emergency is bool;
+    }
+
+    function isValidSmartDevice(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.room is string && data.room.size() >= 1 && data.room.size() <= 60 &&
+             data.deviceType in ['LIGHT', 'AC', 'FAN', 'PLUG', 'LOCK', 'THERMOSTAT'] &&
+             data.powerOn is bool &&
+             data.level is number && data.level >= 0 && data.level <= 100;
+    }
+
+    function isValidAutomationRoutine(data) {
+      return data.userId is string && data.userId == request.auth.uid &&
+             data.name is string && data.name.size() >= 1 && data.name.size() <= 100 &&
+             data.triggerPhrase is string && data.triggerPhrase.size() >= 1 && data.triggerPhrase.size() <= 120 &&
+             data.scheduleLabel is string && data.scheduleLabel.size() >= 1 && data.scheduleLabel.size() <= 80 &&
+             data.actions is list && data.actions.size() <= 12 &&
+             (data.actions.size() == 0 || data.actions[0] is string) &&
+             data.enabled is bool;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId) && isValidId(userId);
+      allow list: if false;
+      allow create: if isOwner(userId) && isValidId(userId) &&
+        incoming().keys().hasAll(['userId', 'displayName', 'language', 'personality', 'themeMode', 'speechRate', 'speechPitch', 'voiceEnabled', 'createdAt', 'updatedAt']) &&
+        incoming().keys().hasOnly(['userId', 'displayName', 'language', 'personality', 'themeMode', 'speechRate', 'speechPitch', 'voiceEnabled', 'vaultHash', 'vaultSalt', 'createdAt', 'updatedAt']) &&
+        isValidTimestamp(incoming().createdAt) &&
+        isValidTimestamp(incoming().updatedAt) &&
+        isValidUserProfile(incoming());
+      allow update: if isOwner(userId) && isValidId(userId) &&
+        isValidUserProfile(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidTimestamp(incoming().updatedAt) &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'language', 'personality', 'themeMode', 'speechRate', 'speechPitch', 'voiceEnabled', 'vaultHash', 'vaultSalt', 'updatedAt']);
+      allow delete: if isOwner(userId) && isValidId(userId);
+
+      match /messages/{messageId} {
+        allow get: if isOwner(userId) && isValidId(messageId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(messageId) &&
+          incoming().keys().hasAll(['userId', 'role', 'text', 'language', 'hasAttachment', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'role', 'text', 'language', 'actionSummary', 'hasAttachment', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          isValidChatMessage(incoming());
+        allow update: if isOwner(userId) && isValidId(messageId) &&
+          isValidChatMessage(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['text', 'actionSummary', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(messageId);
+      }
+
+      match /tasks/{taskId} {
+        allow get: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(taskId) &&
+          incoming().keys().hasAll(['userId', 'title', 'kind', 'priority', 'completed', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'notes', 'kind', 'priority', 'completed', 'dueAtMillis', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          isValidTaskItem(incoming());
+        allow update: if isOwner(userId) && isValidId(taskId) &&
+          isValidTaskItem(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'notes', 'kind', 'priority', 'completed', 'dueAtMillis', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(taskId);
+      }
+
+      match /notes/{noteId} {
+        allow get: if isOwner(userId) && isValidId(noteId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(noteId) &&
+          incoming().keys().hasAll(['userId', 'title', 'content', 'category', 'locked', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'content', 'category', 'locked', 'iv', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          isValidNoteItem(incoming());
+        allow update: if isOwner(userId) && isValidId(noteId) &&
+          isValidNoteItem(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'category', 'locked', 'iv', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(noteId);
+      }
+
+      match /events/{eventId} {
+        allow get: if isOwner(userId) && isValidId(eventId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(eventId) &&
+          incoming().keys().hasAll(['userId', 'title', 'startMillis', 'endMillis', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'description', 'location', 'startMillis', 'endMillis', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          isValidCalendarEvent(incoming());
+        allow update: if isOwner(userId) && isValidId(eventId) &&
+          isValidCalendarEvent(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'location', 'startMillis', 'endMillis', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(eventId);
+      }
+
+      match /expenses/{expenseId} {
+        allow get: if isOwner(userId) && isValidId(expenseId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(expenseId) &&
+          incoming().keys().hasAll(['userId', 'title', 'amount', 'currency', 'category', 'entryType', 'occurredAtMillis', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'title', 'amount', 'currency', 'category', 'entryType', 'occurredAtMillis', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          isValidExpenseEntry(incoming());
+        allow update: if isOwner(userId) && isValidId(expenseId) &&
+          isValidExpenseEntry(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['title', 'amount', 'currency', 'category', 'entryType', 'occurredAtMillis', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(expenseId);
+      }
+
+      match /memories/{memoryId} {
+        allow get: if isOwner(userId) && isValidId(memoryId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(memoryId) &&
+          incoming().keys().hasAll(['userId', 'memoryKey', 'memoryValue', 'category', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'memoryKey', 'memoryValue', 'category', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          isValidMemoryItem(incoming());
+        allow update: if isOwner(userId) && isValidId(memoryId) &&
+          isValidMemoryItem(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['memoryKey', 'memoryValue', 'category', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(memoryId);
+      }
+
+      match /contacts/{contactId} {
+        allow get: if isOwner(userId) && isValidId(contactId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(contactId) &&
+          incoming().keys().hasAll(['userId', 'name', 'phone', 'relationship', 'emergency', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'phone', 'relationship', 'emergency', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          isValidQuickContact(incoming());
+        allow update: if isOwner(userId) && isValidId(contactId) &&
+          isValidQuickContact(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'relationship', 'emergency', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(contactId);
+      }
+
+      match /smartDevices/{deviceId} {
+        allow get: if isOwner(userId) && isValidId(deviceId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(deviceId) &&
+          incoming().keys().hasAll(['userId', 'name', 'room', 'deviceType', 'powerOn', 'level', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'room', 'deviceType', 'powerOn', 'level', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          isValidSmartDevice(incoming());
+        allow update: if isOwner(userId) && isValidId(deviceId) &&
+          isValidSmartDevice(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'room', 'deviceType', 'powerOn', 'level', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(deviceId);
+      }
+
+      match /routines/{routineId} {
+        allow get: if isOwner(userId) && isValidId(routineId);
+        allow list: if isOwner(userId);
+        allow create: if isOwner(userId) && isValidId(routineId) &&
+          incoming().keys().hasAll(['userId', 'name', 'triggerPhrase', 'scheduleLabel', 'actions', 'enabled', 'createdAt', 'updatedAt']) &&
+          incoming().keys().hasOnly(['userId', 'name', 'triggerPhrase', 'scheduleLabel', 'actions', 'enabled', 'createdAt', 'updatedAt']) &&
+          isValidTimestamp(incoming().createdAt) &&
+          isValidTimestamp(incoming().updatedAt) &&
+          isValidAutomationRoutine(incoming());
+        allow update: if isOwner(userId) && isValidId(routineId) &&
+          isValidAutomationRoutine(incoming()) &&
+          incoming().userId == existing().userId &&
+          incoming().createdAt == existing().createdAt &&
+          isValidTimestamp(incoming().updatedAt) &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'triggerPhrase', 'scheduleLabel', 'actions', 'enabled', 'updatedAt']);
+        allow delete: if isOwner(userId) && isValidId(routineId);
+      }
+    }
+  }
+}
